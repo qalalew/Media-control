@@ -28,7 +28,7 @@ interface ContentStore {
 
   // Slide level operations
   reorderSlides: (itemId: string, fromIndex: number, toIndex: number) => void;
-  addSlideToItem: (itemId: string, slide: Slide) => void;
+  addSlideToItem: (itemId: string, slide: Slide, index?: number) => void;
   deleteSlideFromItem: (itemId: string, slideIndex: number) => void;
   updateSlideInItem: (itemId: string, slideIndex: number, partial: Partial<Slide>) => void;
 
@@ -139,11 +139,17 @@ export const useContentStore = create<ContentStore>((set, get) => ({
     });
   },
 
-  addSlideToItem: (itemId, slide) => {
+  addSlideToItem: (itemId, slide, index) => {
     set((state) => {
       const updatedPlaylist = state.playlist.map((item) => {
         if (item.id !== itemId) return item;
-        return { ...item, slides: [...item.slides, slide] };
+        const newSlides = [...item.slides];
+        if (index !== undefined && index >= 0 && index <= newSlides.length) {
+          newSlides.splice(index, 0, slide);
+        } else {
+          newSlides.push(slide);
+        }
+        return { ...item, slides: newSlides };
       });
       return { playlist: updatedPlaylist };
     });

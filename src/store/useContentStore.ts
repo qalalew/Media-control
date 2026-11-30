@@ -23,6 +23,7 @@ interface ContentStore {
   setPlaylist: (items: PresentationItem[]) => void;
   addItemToPlaylist: (item: PresentationItem) => void;
   removeItemFromPlaylist: (id: string) => void;
+  clearPlaylist: () => void;
   reorderPlaylist: (fromIndex: number, toIndex: number) => void;
   setActiveItem: (id: string) => void;
 
@@ -111,6 +112,10 @@ export const useContentStore = create<ContentStore>((set, get) => ({
       playlist: state.playlist.filter((i) => i.id !== id),
       activeItemId: state.activeItemId === id ? (state.playlist[0]?.id || null) : state.activeItemId
     }));
+  },
+
+  clearPlaylist: () => {
+    set({ playlist: [], activeItemId: null });
   },
 
   reorderPlaylist: (fromIndex, toIndex) => {

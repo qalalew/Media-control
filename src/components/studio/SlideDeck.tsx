@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { usePresentationStore } from '../../store/usePresentationStore';
 import { useContentStore } from '../../store/useContentStore';
-import { MoreVertical, Plus, CheckCircle, Clock, GripVertical, ChevronLeft, ChevronRight, Trash2, Copy } from 'lucide-react';
+import { MoreVertical, Plus, CheckCircle, Clock, GripVertical, ChevronLeft, ChevronRight, Trash2, Copy, Lock } from 'lucide-react';
 import { Slide } from '../../types';
 
 export const SlideDeck: React.FC = () => {
@@ -31,8 +31,16 @@ export const SlideDeck: React.FC = () => {
   const currentItem = playlist.find((i) => i.id === activeItemId) || playlist[0] || null;
   const slides = currentItem ? currentItem.slides : [];
 
+  const isCurrentItemLive = liveItem?.id === currentItem?.id;
+
   const handleReorder = (fromIdx: number, toIdx: number) => {
     if (!currentItem || fromIdx === toIdx) return;
+
+    // STRICT SAFETY CHECK: Do not allow dragging or dropping if either position is the live slide
+    if (isCurrentItemLive && (fromIdx === liveIndex || toIdx === liveIndex)) {
+      return;
+    }
+
     reorderSlides(currentItem.id, fromIdx, toIdx);
 
     // Keep preview synced with reordered slide
@@ -45,22 +53,14 @@ export const SlideDeck: React.FC = () => {
         setPreview(currentItem, previewIndex + 1);
       }
     }
-
-    // Keep live output synced if this item is currently ON AIR
-    if (liveItem?.id === currentItem.id) {
-      let newLiveIdx = liveIndex;
-      if (liveIndex === fromIdx) {
-        newLiveIdx = toIdx;
-      } else if (fromIdx < liveIndex && toIdx >= liveIndex) {
-        newLiveIdx = liveIndex - 1;
-      } else if (fromIdx > liveIndex && toIdx <= liveIndex) {
-        newLiveIdx = liveIndex + 1;
-      }
-      goLive(currentItem, newLiveIdx);
-    }
   };
 
   const handleDragStart = (e: React.DragEvent, index: number) => {
+    // PREVENT DRAGGING IF THE SLIDE IS CURRENTLY LIVE (ON AIR)
+    if (isCurrentItemLive && index === liveIndex) {
+      e.preventDefault();
+      return;
+    }
     setDraggedIdx(index);
     e.dataTransfer.setData('text/plain', String(index));
     e.dataTransfer.effectAllowed = 'move';
@@ -68,6 +68,14 @@ export const SlideDeck: React.FC = () => {
 
   const handleDragOver = (e: React.DragEvent, index: number) => {
     e.preventDefault();
+
+    // PREVENT DROPPING ONTO THE LIVE SLIDE
+    if (isCurrentItemLive && index === liveIndex) {
+      e.dataTransfer.dropEffect = 'none';
+      if (dragOverIdx !== null) setDragOverIdx(null);
+      return;
+    }
+
     e.dataTransfer.dropEffect = 'move';
     if (dragOverIdx !== index) {
       setDragOverIdx(index);
@@ -76,6 +84,14 @@ export const SlideDeck: React.FC = () => {
 
   const handleDrop = (e: React.DragEvent, targetIndex: number) => {
     e.preventDefault();
+
+    // Prevent drop onto or from live slide
+    if (isCurrentItemLive && (targetIndex === liveIndex || draggedIdx === liveIndex)) {
+      setDraggedIdx(null);
+      setDragOverIdx(null);
+      return;
+    }
+
     if (draggedIdx !== null && draggedIdx !== targetIndex) {
       handleReorder(draggedIdx, targetIndex);
     }
@@ -130,7 +146,7 @@ export const SlideDeck: React.FC = () => {
 
         <div className="flex items-center gap-3">
           <span className="text-[11px] text-gray-400 hidden sm:inline">
-            Drag cards to reorder slides
+            Drag cards to reorder (Live slide is protected from reordering)
           </span>
           <div className="flex items-center gap-1.5 text-xs text-emerald-400 font-medium">
             <CheckCircle className="w-3.5 h-3.5" />
@@ -143,7 +159,7 @@ export const SlideDeck: React.FC = () => {
       {activeTab === 'slides' ? (
         <div className="flex-1 overflow-x-auto overflow-y-hidden flex items-center gap-3 py-1 scrollbar-thin">
           {slides.map((slide, idx) => {
-            const isLive = liveItem?.id === currentItem?.id && liveIndex === idx;
+            const isLive = isCurrentItemLive && liveIndex === idx;
             const isPreview = previewItem?.id === currentItem?.id && previewIndex === idx;
             const isBeingDragged = draggedIdx === idx;
             const isTargeted = dragOverIdx === idx && draggedIdx !== idx;
@@ -151,34 +167,46 @@ export const SlideDeck: React.FC = () => {
             return (
               <div
                 key={slide.id || idx}
-                draggable
+                draggable={!isLive}
                 onDragStart={(e) => handleDragStart(e, idx)}
                 onDragOver={(e) => handleDragOver(e, idx)}
                 onDrop={(e) => handleDrop(e, idx)}
                 onDragEnd={handleDragEnd}
                 onClick={() => setPreview(currentItem, idx)}
                 onDoubleClick={() => goLive(currentItem, idx)}
-                className={`flex-shrink-0 w-52 h-32 rounded-lg flex flex-col justify-between p-3 cursor-grab active:cursor-grabbing transition-all border text-left group relative ${
+                className={`flex-shrink-0 w-52 h-32 rounded-lg flex flex-col justify-between p-3 transition-all border text-left group relative ${
+                  isLive
+                    ? 'bg-[#2d1217] border-red-500 shadow-lg shadow-red-500/20 cursor-default'
+                    : 'cursor-grab active:cursor-grabbing'
+                } ${
                   isBeingDragged
                     ? 'opacity-40 scale-95 border-dashed border-amber-400 bg-[#161a24]'
                     : isTargeted
                     ? 'ring-2 ring-amber-400 scale-[1.02] border-amber-400 bg-[#1a2338]'
                     : isLive
-                    ? 'bg-[#2d1217] border-red-500 shadow-lg shadow-red-500/20'
+                    ? ''
                     : isPreview
                     ? 'bg-[#12281d] border-emerald-500 shadow-md shadow-emerald-500/20'
                     : 'bg-[#171d2b] hover:bg-[#1e2538] border-[#293247]'
                 }`}
-                title="Drag and drop to rearrange order. Click to Preview, Double-click to Go Live."
+                title={
+                  isLive
+                    ? 'ON AIR: This slide is currently displayed on the audience screen and cannot be dragged or reordered.'
+                    : 'Drag and drop to rearrange order. Click to Preview, Double-click to Go Live.'
+                }
               >
-                {/* Card Header: Drag Grip, Section Tag (SOLO, CHORUS, VERSE) & 3-dots */}
+                {/* Card Header: Drag Grip/Lock, Section Tag (SOLO, CHORUS, VERSE) & controls */}
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5">
-                    <GripVertical className="w-3.5 h-3.5 text-gray-500 group-hover:text-gray-300 transition-colors" />
+                    {isLive ? (
+                      <Lock className="w-3.5 h-3.5 text-red-400" title="Slide locked while ON AIR" />
+                    ) : (
+                      <GripVertical className="w-3.5 h-3.5 text-gray-500 group-hover:text-gray-300 transition-colors" />
+                    )}
                     <span
                       className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded ${
                         isLive
-                          ? 'bg-red-500 text-white font-extrabold'
+                          ? 'bg-red-500 text-white font-extrabold flex items-center gap-1'
                           : isPreview
                           ? 'bg-emerald-500 text-black font-extrabold'
                           : 'bg-[#242c40] text-gray-300'
@@ -189,30 +217,34 @@ export const SlideDeck: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-1">
-                    {/* Quick Move Left / Right buttons */}
-                    {idx > 0 && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleReorder(idx, idx - 1);
-                        }}
-                        className="p-0.5 rounded text-gray-400 hover:text-white hover:bg-[#252f47] opacity-0 group-hover:opacity-100 transition"
-                        title="Move slide left"
-                      >
-                        <ChevronLeft className="w-3 h-3" />
-                      </button>
-                    )}
-                    {idx < slides.length - 1 && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleReorder(idx, idx + 1);
-                        }}
-                        className="p-0.5 rounded text-gray-400 hover:text-white hover:bg-[#252f47] opacity-0 group-hover:opacity-100 transition"
-                        title="Move slide right"
-                      >
-                        <ChevronRight className="w-3 h-3" />
-                      </button>
+                    {/* Quick Move Left / Right buttons (Disabled for live slide or if target is live) */}
+                    {!isLive && (
+                      <>
+                        {idx > 0 && !(isCurrentItemLive && idx - 1 === liveIndex) && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleReorder(idx, idx - 1);
+                            }}
+                            className="p-0.5 rounded text-gray-400 hover:text-white hover:bg-[#252f47] opacity-0 group-hover:opacity-100 transition"
+                            title="Move slide left"
+                          >
+                            <ChevronLeft className="w-3 h-3" />
+                          </button>
+                        )}
+                        {idx < slides.length - 1 && !(isCurrentItemLive && idx + 1 === liveIndex) && (
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleReorder(idx, idx + 1);
+                            }}
+                            className="p-0.5 rounded text-gray-400 hover:text-white hover:bg-[#252f47] opacity-0 group-hover:opacity-100 transition"
+                            title="Move slide right"
+                          >
+                            <ChevronRight className="w-3 h-3" />
+                          </button>
+                        )}
+                      </>
                     )}
 
                     {/* Menu button */}
@@ -244,7 +276,7 @@ export const SlideDeck: React.FC = () => {
                       <Copy className="w-3.5 h-3.5" />
                       <span>Duplicate</span>
                     </button>
-                    {slides.length > 1 && (
+                    {slides.length > 1 && !isLive && (
                       <button
                         onClick={() => {
                           if (currentItem) deleteSlideFromItem(currentItem.id, idx);
@@ -267,7 +299,12 @@ export const SlideDeck: React.FC = () => {
                 {/* Footer status label */}
                 <div className="flex items-center justify-between text-[10px] font-medium text-gray-400">
                   <span className="font-mono">#{idx + 1}</span>
-                  {isLive && <span className="text-red-400 font-bold">ON AIR</span>}
+                  {isLive && (
+                    <span className="text-red-400 font-bold flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
+                      ON AIR (LOCKED)
+                    </span>
+                  )}
                   {isPreview && !isLive && <span className="text-emerald-400 font-bold">PREVIEW</span>}
                 </div>
               </div>

@@ -1,0 +1,128 @@
+import { create } from 'zustand';
+import { PresentationItem, Slide } from '../types';
+
+interface ContentStore {
+  // Service Plan / Playlist items
+  playlist: PresentationItem[];
+  activeItemId: string | null;
+
+  // Selected module in left rail
+  activeModule: 'songs' | 'bible' | 'sermon' | 'announcements' | 'media' | 'planner' | 'settings';
+
+  // Modal Dialogs State
+  isSongModalOpen: boolean;
+  isBibleModalOpen: boolean;
+  isSermonModalOpen: boolean;
+  isAnnouncementModalOpen: boolean;
+  isMediaModalOpen: boolean;
+  isPlannerModalOpen: boolean;
+  isSettingsModalOpen: boolean;
+
+  // Actions
+  setActiveModule: (m: 'songs' | 'bible' | 'sermon' | 'announcements' | 'media' | 'planner' | 'settings') => void;
+  setPlaylist: (items: PresentationItem[]) => void;
+  addItemToPlaylist: (item: PresentationItem) => void;
+  removeItemFromPlaylist: (id: string) => void;
+  reorderPlaylist: (fromIndex: number, toIndex: number) => void;
+  setActiveItem: (id: string) => void;
+
+  // Modals
+  setSongModalOpen: (open: boolean) => void;
+  setBibleModalOpen: (open: boolean) => void;
+  setSermonModalOpen: (open: boolean) => void;
+  setAnnouncementModalOpen: (open: boolean) => void;
+  setMediaModalOpen: (open: boolean) => void;
+  setPlannerModalOpen: (open: boolean) => void;
+  setSettingsModalOpen: (open: boolean) => void;
+}
+
+// Sample starter presentation item (matching user screenshot)
+const initialDunsinSong: PresentationItem = {
+  id: 'item_dunsin_sample',
+  type: 'song',
+  title: 'You Have Captured My Heart',
+  author: 'Dunsin Oyekan',
+  category: 'Worship',
+  slides: [
+    {
+      id: 'sl_1',
+      sectionTag: 'SOLO',
+      text: 'You have captured my heart\nconsumed my heart'
+    },
+    {
+      id: 'sl_2',
+      sectionTag: 'CHORUS',
+      text: 'With your love\nWith your love'
+    },
+    {
+      id: 'sl_3',
+      sectionTag: 'VERSE 1',
+      text: '(Repeat 2x)\nMy heart is for you'
+    },
+    {
+      id: 'sl_4',
+      sectionTag: 'VERSE 2',
+      text: 'All\nAll to Jesus I surrender'
+    },
+    {
+      id: 'sl_5',
+      sectionTag: 'CHORUS',
+      text: 'You have captured my heart\nconsumed my heart'
+    },
+    {
+      id: 'sl_6',
+      sectionTag: 'CHORUS UP NEXT',
+      text: 'With your love\nJesus, your love'
+    }
+  ]
+};
+
+export const useContentStore = create<ContentStore>((set, get) => ({
+  playlist: [initialDunsinSong],
+  activeItemId: 'item_dunsin_sample',
+  activeModule: 'songs',
+
+  isSongModalOpen: false,
+  isBibleModalOpen: false,
+  isSermonModalOpen: false,
+  isAnnouncementModalOpen: false,
+  isMediaModalOpen: false,
+  isPlannerModalOpen: false,
+  isSettingsModalOpen: false,
+
+  setActiveModule: (m) => set({ activeModule: m }),
+  setPlaylist: (items) => set({ playlist: items }),
+
+  addItemToPlaylist: (item) => {
+    set((state) => ({
+      playlist: [...state.playlist, item],
+      activeItemId: item.id
+    }));
+  },
+
+  removeItemFromPlaylist: (id) => {
+    set((state) => ({
+      playlist: state.playlist.filter((i) => i.id !== id),
+      activeItemId: state.activeItemId === id ? (state.playlist[0]?.id || null) : state.activeItemId
+    }));
+  },
+
+  reorderPlaylist: (fromIndex, toIndex) => {
+    set((state) => {
+      const list = [...state.playlist];
+      const [removed] = list.splice(fromIndex, 1);
+      list.splice(toIndex, 0, removed);
+      return { playlist: list };
+    });
+  },
+
+  setActiveItem: (id) => set({ activeItemId: id }),
+
+  setSongModalOpen: (open) => set({ isSongModalOpen: open }),
+  setBibleModalOpen: (open) => set({ isBibleModalOpen: open }),
+  setSermonModalOpen: (open) => set({ isSermonModalOpen: open }),
+  setAnnouncementModalOpen: (open) => set({ isAnnouncementModalOpen: open }),
+  setMediaModalOpen: (open) => set({ isMediaModalOpen: open }),
+  setPlannerModalOpen: (open) => set({ isPlannerModalOpen: open }),
+  setSettingsModalOpen: (open) => set({ isSettingsModalOpen: open })
+}));

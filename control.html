@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AgapeMedia Control</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#14161a; --panel:#1c1f26; --panel2:#242833; --line:#2f3442; --text:#e8eaf0; --muted:#8b92a5; --accent:#d4af37; --live:#e5484d; --ok:#3fb950; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.4 'Segoe UI','Noto Sans Ethiopic','Nyala',system-ui,sans-serif; height:100vh; display:flex; flex-direction:column; }
+  header { display:flex; align-items:center; gap:12px; padding:8px 14px; background:var(--panel); border-bottom:1px solid var(--line); }
+  header h1 { font-size:16px; margin:0; color:var(--accent); letter-spacing:.04em; }
+  .spacer { flex:1; }
+  .pill { padding:3px 10px; border-radius:99px; background:var(--panel2); color:var(--muted); font-size:12px; }
+  .pill.live { background:var(--live); color:#fff; }
+  button { background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:6px; padding:7px 12px; cursor:pointer; font:inherit; }
+  button:hover { border-color:var(--accent); }
+  button.primary { background:var(--accent); color:#111; border-color:var(--accent); font-weight:600; }
+  button.danger.on { background:var(--live); border-color:var(--live); }
+  button.on { background:#2b3a67; border-color:#4a68c8; }
+  input, textarea, select { background:#101216; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:7px 9px; font:inherit; width:100%; }
+  textarea { resize:vertical; }
+  main { flex:1; display:flex; gap:0; padding:8px 10px; min-height:0; overflow:hidden; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:8px; display:flex; flex-direction:column; min-height:0; }
+  #colLeft { width:300px; min-width:180px; max-width:600px; flex-shrink:0; }
+  #colCenter { flex:1; min-width:280px; }
+  #colRight { width:340px; min-width:220px; max-width:650px; flex-shrink:0; }
+  .resizer { width:8px; cursor:col-resize; background:transparent; position:relative; z-index:10; flex-shrink:0; transition:background .15s; }
+  .resizer:hover, .resizer.dragging { background:var(--accent); opacity:.8; }
+  .resizer::after { content:''; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:2px; height:24px; background:var(--line); border-radius:2px; }
+  .resizer:hover::after, .resizer.dragging::after { background:#fff; }
+  section > h2 { margin:0; padding:9px 12px; font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); border-bottom:1px solid var(--line); display:flex; align-items:center; gap:8px; }
+  .body { padding:10px; overflow:auto; flex:1; min-height:0; }
+  .row { display:flex; gap:8px; margin-bottom:8px; align-items:center; }
+  .row > * { flex:1; } .row > button { flex:none; }
+  .item { padding:8px 10px; border:1px solid var(--line); border-radius:6px; margin-bottom:6px; cursor:pointer; background:var(--panel2); display:flex; justify-content:space-between; gap:8px; }
+  .item.active { border-color:var(--accent); }
+  .item small { color:var(--muted); }
+  .slides { display:grid; grid-template-columns: repeat(auto-fill,minmax(210px,1fr)); gap:8px; }
+  .slide { background:#000; border:2px solid var(--line); border-radius:6px; padding:8px; min-height:92px; font-size:13px; white-space:pre-wrap; cursor:pointer; position:relative; }
+  .slide.sel { border-color:#4a68c8; }
+  .slide.live { border-color:var(--live); box-shadow:0 0 0 1px var(--live); }
+  .slide .n { position:absolute; top:3px; right:6px; font-size:11px; color:var(--muted); }
+  .slide.add-slide-card { border:2px dashed var(--line); background:rgba(255,255,255,0.02); display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--muted); font-weight:600; transition:all .2s; }
+  .slide.add-slide-card:hover { border-color:var(--accent); color:var(--accent); background:rgba(212,175,55,0.06); }
+  .tabs { display:flex; border-bottom:1px solid var(--line); }
+  .tabs button { border:0; border-radius:0; background:none; color:var(--muted); flex:1; padding:9px 4px; }
+  .tabs button.active { color:var(--accent); box-shadow:inset 0 -2px var(--accent); }
+  .hidden { display:none !important; }
+  label { color:var(--muted); font-size:12px; display:block; margin:6px 0 3px; }
+  #preview { aspect-ratio:16/9; background:#000; border:1px solid var(--line); border-radius:6px; display:flex; align-items:center; justify-content:center; text-align:center; padding:8px; font-weight:700; font-size:15px; margin-bottom:8px; white-space:pre-wrap; overflow:hidden; }
+  .timer { font-size:34px; font-variant-numeric:tabular-nums; text-align:center; letter-spacing:.04em; }
+  .timer.warn { color:#f0b429; } .timer.over { color:var(--live); }
+  .media-item { display:flex; align-items:center; gap:8px; padding:6px 8px; border:1px solid var(--line); border-radius:6px; margin-bottom:5px; background:var(--panel2); }
+  .media-item .nm { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .media-item button { padding:3px 8px; }
+  .tag { font-size:10px; padding:1px 6px; border-radius:4px; background:#101216; color:var(--muted); text-transform:uppercase; }
+  input[type=range] { padding:0; }
+  input[type=color] { padding:2px; height:32px; }
+  kbd { background:#101216; border:1px solid var(--line); border-radius:4px; padding:0 5px; font-size:11px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>✝ AgapeMedia Control</h1>
+  <span class="pill" id="projStatus">Projector: connecting…</span>
+  <span class="pill" id="liveStatus">Idle</span>
+  <div class="spacer"></div>
+  <button id="btnLogo" title="Show church logo animation (L)">Logo (L)</button>
+  <button id="btnBlack" class="danger" title="Black screen (B)">Black (B)</button>
+  <button id="btnClear" title="Clear text (C)">Clear (C)</button>
+  <button id="btnFs" title="Toggle projector fullscreen">⛶ Fullscreen</button>
+</header>
+
+<main>
+  <!-- LEFT: service plan -->
+  <section id="colLeft">
+    <h2>Service Plan <span class="spacer"></span><button id="btnNewItem" class="primary" style="padding:3px 10px">+ New</button></h2>
+    <div class="body">
+      <div id="items"></div>
+      <div class="row"><button id="btnExport">Export</button><button id="btnImport">Import</button></div>
+      <input type="file" id="importFile" accept=".json" class="hidden">
+    </div>
+  </section>
+
+  <!-- RESIZER 1 -->
+  <div class="resizer" id="resizerLeft" title="Drag to resize columns (double-click to reset)"></div>
+
+  <!-- CENTER: slides -->
+  <section id="colCenter">
+    <h2><span id="slidesTitle">Slides</span><span class="spacer"></span>
+      <button id="btnEditItem" class="hidden" title="Edit this item">✏️ Edit</button>
+      <button id="btnAddSlide" class="primary hidden" title="Add a new slide to this item">+ Add Slide</button>
+      <button id="btnPrev">◀ Prev</button><button id="btnNext" class="primary">Next ▶</button></h2>
+    <div class="body">
+      <div id="editor" class="hidden">
+        <div class="row"><input id="edTitle" placeholder="Title (e.g. Song name, John 3:16)"><select id="edType" style="max-width:130px"><option value="song">Song</option><option value="sermon">Sermon</option><option value="scripture">Scripture</option><option value="announcement">Announcement</option></select></div>
+        <div class="row" style="margin-bottom:6px;justify-content:space-between;align-items:center;">
+          <button id="btnInsertSlideBreak" type="button" style="padding:4px 10px;font-size:12px;">+ Insert Slide Break</button>
+          <span id="edSlideCount" style="color:var(--muted);font-size:12px;">1 slide</span>
+        </div>
+        <textarea id="edText" rows="9" placeholder="Paste text here. Separate slides with a BLANK LINE."></textarea>
+        <div class="row" style="margin-top:8px"><button id="edSave" class="primary">Save</button><button id="edDelete">Delete</button><button id="edCancel">Close</button></div>
+      </div>
+      <div id="quickSlideBox" class="hidden" style="margin-bottom:12px;background:var(--panel2);padding:10px;border-radius:6px;border:1px solid var(--accent)">
+        <div class="row" style="margin-bottom:6px">
+          <strong style="color:var(--accent);font-size:13px">Add New Slide</strong>
+          <span class="spacer"></span>
+          <button id="btnCancelQuickSlide" style="padding:2px 8px;font-size:11px;">✕</button>
+        </div>
+        <textarea id="quickSlideText" rows="3" placeholder="Type text for this slide... (Ctrl+Enter to save)"></textarea>
+        <div class="row" style="margin-top:8px">
+          <button id="btnSaveQuickSlide" class="primary">Append Slide</button>
+        </div>
+      </div>
+      <div id="slides" class="slides"></div>
+      <p id="slidesHint" style="color:var(--muted)">Select or create an item on the left. Click a slide to project it. Use <kbd>→</kbd> <kbd>←</kbd> / <kbd>Space</kbd> to move.</p>
+    </div>
+  </section>
+
+  <!-- RESIZER 2 -->
+  <div class="resizer" id="resizerRight" title="Drag to resize columns (double-click to reset)"></div>
+
+  <!-- RIGHT: tools -->
+  <section id="colRight">
+    <div class="tabs">
+      <button data-tab="live" class="active">Live</button>
+      <button data-tab="media">Media</button>
+      <button data-tab="look">Look</button>
+    </div>
+
+    <div class="body" id="tab-live">
+      <label>Projector preview</label>
+      <div id="preview"></div>
+
+      <label>Quick lower-third (urgent announcement / verse reference)</label>
+      <textarea id="adhoc" rows="2" placeholder="Type and press Ctrl+Enter to show"></textarea>
+      <div class="row" style="margin-top:6px">
+        <select id="adhocSecs"><option value="0">Stay until hidden</option><option value="8">8 seconds</option><option value="15">15 seconds</option><option value="30">30 seconds</option></select>
+        <button id="btnLower" class="primary">Show</button><button id="btnLowerHide">Hide</button>
+      </div>
+
+      <label style="margin-top:14px">Service timer</label>
+      <div class="timer" id="timerDisplay">00:00</div>
+      <div class="row"><input id="timerMin" type="number" min="0" value="30" title="Minutes"><button id="tDown">Countdown</button><button id="tUp">Count up</button></div>
+      <div class="row"><button id="tToggle">Pause</button><button id="tReset">Reset</button></div>
+    </div>
+
+    <div class="body hidden" id="tab-media">
+      <div class="row"><button id="btnFolder" class="primary">Choose media folder…</button><button id="btnRescan">Rescan</button></div>
+      <input id="mediaSearch" placeholder="Search media…">
+      <div class="row" style="margin-top:8px"><label style="margin:0"><input type="checkbox" id="mLoop" style="width:auto"> Loop</label><label style="margin:0">Fade (s)<input id="mFade" type="number" min="0" max="10" step="0.5" value="1.5"></label></div>
+      <div id="mediaNow" style="margin:8px 0;color:var(--muted)">Nothing playing</div>
+      <input type="range" id="mSeek" min="0" max="100" value="0" step="0.1">
+      <div class="row" style="margin-top:6px"><button id="mToggle">Play/Pause</button><button id="mStop">Stop (fade)</button></div>
+      <label>Volume</label><input type="range" id="mVol" min="0" max="1" step="0.01" value="1">
+      <div id="mediaList" style="margin-top:10px"></div>
+    </div>
+
+    <div class="body hidden" id="tab-look">
+      <label>Text colour</label><input type="color" id="lkColor" value="#ffffff">
+      <label>Background</label>
+      <div class="row"><input type="color" id="lkBg" value="#000000"><button id="lkBgApply">Apply colour</button></div>
+      <label>Font</label>
+      <select id="lkFont">
+        <option value="'Noto Sans Ethiopic'">Noto Sans Ethiopic</option>
+        <option value="'Nyala'">Nyala</option>
+        <option value="'Abyssinica SIL'">Abyssinica SIL</option>
+        <option value="'Segoe UI'">Segoe UI</option>
+        <option value="Georgia">Georgia</option>
+      </select>
+      <label>Theme presets</label>
+      <div class="row"><button data-preset="classic">White on black</button><button data-preset="gold">Gold on navy</button><button data-preset="warm">Cream on maroon</button></div>
+      <label style="margin-top:14px">Church name (logo screen)</label>
+      <input id="lgName" value="AGAPE">
+      <label>Sub-line</label>
+      <input id="lgSub" value="Welcome">
+      <div class="row" style="margin-top:6px"><button id="lgApply" class="primary">Apply</button><button id="lgImage">Choose logo image…</button></div>
+      <p style="color:var(--muted);font-size:12px">To use a looping background video: Media tab → ▦ button on a video.</p>
+    </div>
+  </section>
+</main>
+
+<script src="sync.js"></script>
+<script src="control.js"></script>
+</body>
+</html>

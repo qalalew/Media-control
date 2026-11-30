@@ -26,6 +26,12 @@ interface ContentStore {
   reorderPlaylist: (fromIndex: number, toIndex: number) => void;
   setActiveItem: (id: string) => void;
 
+  // Slide level operations
+  reorderSlides: (itemId: string, fromIndex: number, toIndex: number) => void;
+  addSlideToItem: (itemId: string, slide: Slide) => void;
+  deleteSlideFromItem: (itemId: string, slideIndex: number) => void;
+  updateSlideInItem: (itemId: string, slideIndex: number, partial: Partial<Slide>) => void;
+
   // Modals
   setSongModalOpen: (open: boolean) => void;
   setBibleModalOpen: (open: boolean) => void;
@@ -117,6 +123,56 @@ export const useContentStore = create<ContentStore>((set, get) => ({
   },
 
   setActiveItem: (id) => set({ activeItemId: id }),
+
+  reorderSlides: (itemId, fromIndex, toIndex) => {
+    set((state) => {
+      const updatedPlaylist = state.playlist.map((item) => {
+        if (item.id !== itemId) return item;
+        const newSlides = [...item.slides];
+        if (fromIndex < 0 || fromIndex >= newSlides.length) return item;
+        if (toIndex < 0 || toIndex >= newSlides.length) return item;
+        const [moved] = newSlides.splice(fromIndex, 1);
+        newSlides.splice(toIndex, 0, moved);
+        return { ...item, slides: newSlides };
+      });
+      return { playlist: updatedPlaylist };
+    });
+  },
+
+  addSlideToItem: (itemId, slide) => {
+    set((state) => {
+      const updatedPlaylist = state.playlist.map((item) => {
+        if (item.id !== itemId) return item;
+        return { ...item, slides: [...item.slides, slide] };
+      });
+      return { playlist: updatedPlaylist };
+    });
+  },
+
+  deleteSlideFromItem: (itemId, slideIndex) => {
+    set((state) => {
+      const updatedPlaylist = state.playlist.map((item) => {
+        if (item.id !== itemId) return item;
+        const newSlides = item.slides.filter((_, idx) => idx !== slideIndex);
+        return { ...item, slides: newSlides };
+      });
+      return { playlist: updatedPlaylist };
+    });
+  },
+
+  updateSlideInItem: (itemId, slideIndex, partial) => {
+    set((state) => {
+      const updatedPlaylist = state.playlist.map((item) => {
+        if (item.id !== itemId) return item;
+        const newSlides = item.slides.map((s, idx) => {
+          if (idx !== slideIndex) return s;
+          return { ...s, ...partial };
+        });
+        return { ...item, slides: newSlides };
+      });
+      return { playlist: updatedPlaylist };
+    });
+  },
 
   setSongModalOpen: (open) => set({ isSongModalOpen: open }),
   setBibleModalOpen: (open) => set({ isBibleModalOpen: open }),

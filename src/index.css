@@ -11,7 +11,24 @@ body {
   color: #f1f5f9;
   font-family: 'Inter', 'Montserrat', 'Segoe UI', 'Noto Sans Ethiopic', 'Nyala', sans-serif;
   overflow: hidden;
-  user-select: none;
+}
+
+/* Ensure ALL text inputs, textareas, and selects are 100% focusable, selectable, and editable */
+input,
+textarea,
+select,
+[contenteditable="true"] {
+  user-select: text !important;
+  -webkit-user-select: text !important;
+  cursor: text !important;
+  pointer-events: auto !important;
+}
+
+input[type="radio"],
+input[type="checkbox"],
+input[type="file"],
+button {
+  cursor: pointer !important;
 }
 
 /* Custom Studio Scrollbar */

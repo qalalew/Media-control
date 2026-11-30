@@ -23,9 +23,24 @@ export const App: React.FC = () => {
   // Keyboard Shortcuts (Reliable during live church services)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Ignore if user is currently typing in an input or textarea
-      if (/INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement)?.tagName)) {
-        return;
+      // NEVER intercept keyboard strokes if the user is typing in ANY input, textarea, or editable element
+      const target = e.target as HTMLElement | null;
+      const activeEl = document.activeElement as HTMLElement | null;
+
+      const isInput = (el: HTMLElement | null) => {
+        if (!el) return false;
+        const tag = el.tagName?.toUpperCase();
+        return (
+          tag === 'INPUT' ||
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          el.isContentEditable ||
+          el.getAttribute('contenteditable') === 'true'
+        );
+      };
+
+      if (isInput(target) || isInput(activeEl)) {
+        return; // Allow full, normal typing in all text fields!
       }
 
       if (e.key === ' ' || e.key === 'ArrowRight') {
@@ -50,7 +65,7 @@ export const App: React.FC = () => {
   }, [nextSlide, prevSlide, toggleBlackout, toggleClearText, toggleLogo, goLive]);
 
   return (
-    <div className="w-screen h-screen bg-[#0d1017] text-white flex flex-col overflow-hidden select-none font-sans">
+    <div className="w-screen h-screen bg-[#0d1017] text-white flex flex-col overflow-hidden font-sans">
       {/* 1. Global Studio Header Bar */}
       <TopToolbar />
 

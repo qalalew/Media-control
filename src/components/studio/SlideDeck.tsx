@@ -504,8 +504,8 @@ export const SlideDeck: React.FC = () => {
 
       {/* Slide Writer & Editor Modal Dialog */}
       {isEditorOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 select-none">
-          <div className="bg-[#121622] border border-[#263147] rounded-xl w-full max-w-2xl flex flex-col shadow-2xl overflow-hidden text-white animate-fade-in">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#121622] border border-[#263147] rounded-xl w-full max-w-2xl flex flex-col shadow-2xl overflow-hidden text-white animate-fade-in select-text">
             {/* Modal Header */}
             <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#21283b] bg-[#0e121a]">
               <div className="flex items-center gap-2">

@@ -14,8 +14,8 @@ export const SettingsModal: React.FC = () => {
   if (!isSettingsModalOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-6 select-none">
-      <div className="bg-[#141824] border border-[#262f47] rounded-xl w-full max-w-3xl h-[560px] flex flex-col shadow-2xl overflow-hidden text-white">
+    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-6">
+      <div className="bg-[#141824] border border-[#262f47] rounded-xl w-full max-w-3xl h-[560px] flex flex-col shadow-2xl overflow-hidden text-white select-text">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-[#21283b] bg-[#10141f]">
           <div className="flex items-center gap-2">

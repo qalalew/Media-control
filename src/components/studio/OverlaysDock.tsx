@@ -118,7 +118,7 @@ export const OverlaysDock: React.FC = () => {
       {/* Quick Modal Popups */}
       {activeDialog && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#161a26] border border-[#2b334a] rounded-xl p-5 w-full max-w-md shadow-2xl animate-fade-in text-white">
+          <div className="bg-[#161a26] border border-[#2b334a] rounded-xl p-5 w-full max-w-md shadow-2xl animate-fade-in text-white select-text">
             <div className="flex items-center justify-between pb-3 border-b border-[#262e42] mb-4">
               <h3 className="font-bold text-sm">
                 {activeDialog === 'speaker' && 'Speaker Title Card Overlay'}

@@ -1,8 +1,10 @@
 import React from 'react';
 import { usePresentationStore } from '../../store/usePresentationStore';
+import { useContentStore } from '../../store/useContentStore';
 import { ChevronLeft, ChevronRight, Square, Play, ShieldAlert, Sparkles, ZoomIn } from 'lucide-react';
 
 export const ControlToolbar: React.FC = () => {
+  const { playlist } = useContentStore();
   const {
     liveItem,
     liveIndex,
@@ -19,9 +21,20 @@ export const ControlToolbar: React.FC = () => {
     updateStyle
   } = usePresentationStore();
 
-  const currentSection = liveItem && liveItem.slides[liveIndex] ? liveItem.slides[liveIndex].sectionTag : 'Chorus';
-  const totalSlides = liveItem ? liveItem.slides.length : (previewItem ? previewItem.slides.length : 0);
-  const currentNum = liveIndex >= 0 ? liveIndex + 1 : 1;
+  const activeLiveItem = (liveItem?.id && playlist.find(p => p.id === liveItem.id)) || liveItem;
+  const activePreviewItem = (previewItem?.id && playlist.find(p => p.id === previewItem.id)) || previewItem;
+
+  const currentSection = activeLiveItem && activeLiveItem.slides[liveIndex]
+    ? activeLiveItem.slides[liveIndex].sectionTag
+    : (activePreviewItem && activePreviewItem.slides[previewIndex]
+      ? activePreviewItem.slides[previewIndex].sectionTag
+      : 'Chorus');
+
+  const totalSlides = activeLiveItem && activeLiveItem.slides
+    ? activeLiveItem.slides.length
+    : (activePreviewItem && activePreviewItem.slides ? activePreviewItem.slides.length : 0);
+
+  const currentNum = liveIndex >= 0 ? liveIndex + 1 : (previewIndex >= 0 ? previewIndex + 1 : 1);
 
   const isLiveActive = !!liveItem && !isBlackout;
 
@@ -99,7 +112,8 @@ export const ControlToolbar: React.FC = () => {
           }`}
           title="Emergency Black Screen (B)"
         >
-          <span>Blank</span>
+          <Square className="w-3.5 h-3.5" />
+          <span>Blank (B)</span>
         </button>
 
         <button
@@ -109,15 +123,20 @@ export const ControlToolbar: React.FC = () => {
               ? 'bg-amber-500 text-white border-amber-500 shadow-md shadow-amber-500/20'
               : 'bg-[#1c2233] hover:bg-[#252e45] text-gray-300 border-[#2b354f]'
           }`}
-          title="Clear text while keeping background video/image (C)"
+          title="Clear Text, Keep Background (C)"
         >
-          <span>Clear</span>
+          <span>Clear (C)</span>
         </button>
 
-        <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-[#1c2233] border border-[#2b354f] text-gray-300">
-          <ZoomIn className="w-3.5 h-3.5 text-gray-400" />
-          <span>100%</span>
-        </div>
+        <div className="h-4 w-[1px] bg-[#2b354f] mx-1" />
+
+        <button className="p-1.5 rounded bg-[#1c2233] hover:bg-[#252e45] border border-[#2b354f] text-gray-300 transition" title="Labels">
+          <span>Labels</span>
+        </button>
+
+        <button className="p-1.5 rounded bg-[#1c2233] hover:bg-[#252e45] border border-[#2b354f] text-gray-300 transition" title="Zoom">
+          <ZoomIn className="w-3.5 h-3.5" />
+        </button>
       </div>
     </div>
   );

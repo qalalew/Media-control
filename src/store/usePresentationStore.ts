@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { PresentationItem, Slide, PresentationStyle, ScreenOverlay } from '../types';
+import { initialDunsinSong } from './useContentStore';
 
 interface PresentationStore {
   // Preview Stage (Left Monitor)
@@ -77,7 +78,8 @@ function broadcastLiveState(state: {
 }
 
 export const usePresentationStore = create<PresentationStore>((set, get) => ({
-  previewItem: null,
+  // Seed with initialDunsinSong to immediately synchronize with SlideDeck on mount
+  previewItem: initialDunsinSong,
   previewIndex: 0,
 
   liveItem: null,
@@ -102,6 +104,9 @@ export const usePresentationStore = create<PresentationStore>((set, get) => ({
 
     if (!item || !item.slides || item.slides.length === 0) return;
 
+    // After going live on slide idx, prepare the next slide in preview stage
+    const nextPreviewIdx = Math.min(idx + 1, item.slides.length - 1);
+
     const newHistory = [...s.history];
     if (item.slides[idx]) {
       newHistory.unshift({
@@ -114,6 +119,8 @@ export const usePresentationStore = create<PresentationStore>((set, get) => ({
     set({
       liveItem: item,
       liveIndex: idx,
+      previewItem: item,
+      previewIndex: nextPreviewIdx,
       isBlackout: false,
       isClearText: false,
       history: newHistory.slice(0, 50)
@@ -131,14 +138,19 @@ export const usePresentationStore = create<PresentationStore>((set, get) => ({
   nextSlide: () => {
     const s = get();
     if (!s.liveItem) {
-      if (s.previewItem) s.goLive(s.previewItem, 0);
+      if (s.previewItem) s.goLive(s.previewItem, s.previewIndex || 0);
       return;
     }
 
     const n = s.liveItem.slides.length;
     if (s.liveIndex + 1 < n) {
       const nextIdx = s.liveIndex + 1;
-      set({ liveIndex: nextIdx, previewIndex: Math.min(nextIdx + 1, n - 1) });
+      const nextPreviewIdx = Math.min(nextIdx + 1, n - 1);
+      set({
+        liveIndex: nextIdx,
+        previewItem: s.liveItem,
+        previewIndex: nextPreviewIdx
+      });
       broadcastLiveState({ ...get(), liveIndex: nextIdx });
     }
   },
@@ -147,7 +159,11 @@ export const usePresentationStore = create<PresentationStore>((set, get) => ({
     const s = get();
     if (!s.liveItem || s.liveIndex <= 0) return;
     const prevIdx = s.liveIndex - 1;
-    set({ liveIndex: prevIdx, previewIndex: prevIdx });
+    set({
+      liveIndex: prevIdx,
+      previewItem: s.liveItem,
+      previewIndex: prevIdx
+    });
     broadcastLiveState({ ...get(), liveIndex: prevIdx });
   },
 

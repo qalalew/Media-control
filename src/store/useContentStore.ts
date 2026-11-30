@@ -43,7 +43,7 @@ interface ContentStore {
 }
 
 // Sample starter presentation item (matching user screenshot)
-const initialDunsinSong: PresentationItem = {
+export const initialDunsinSong: PresentationItem = {
   id: 'item_dunsin_sample',
   type: 'song',
   title: 'You Have Captured My Heart',

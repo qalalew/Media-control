@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { usePresentationStore } from '../../store/usePresentationStore';
 import { useContentStore } from '../../store/useContentStore';
 import { MoreVertical, Plus, CheckCircle, Clock, GripVertical, ChevronLeft, ChevronRight, Trash2, Copy, Lock } from 'lucide-react';
@@ -33,6 +33,15 @@ export const SlideDeck: React.FC = () => {
 
   const isCurrentItemLive = liveItem?.id === currentItem?.id;
 
+  // Keep previewItem in sync with currentItem on initial mount and when switching items
+  useEffect(() => {
+    if (currentItem) {
+      if (!previewItem || previewItem.id !== currentItem.id) {
+        setPreview(currentItem, 0);
+      }
+    }
+  }, [currentItem?.id]);
+
   const handleReorder = (fromIdx: number, toIdx: number) => {
     if (!currentItem || fromIdx === toIdx) return;
 
@@ -41,17 +50,26 @@ export const SlideDeck: React.FC = () => {
       return;
     }
 
+    // 1. Calculate the new reordered slides array
+    const newSlides = [...currentItem.slides];
+    const [moved] = newSlides.splice(fromIdx, 1);
+    newSlides.splice(toIdx, 0, moved);
+    const updatedItem = { ...currentItem, slides: newSlides };
+
+    // 2. Dispatch to content store
     reorderSlides(currentItem.id, fromIdx, toIdx);
 
-    // Keep preview synced with reordered slide
+    // 3. Keep preview synced with reordered slide using the fresh item
     if (previewItem?.id === currentItem.id) {
+      let newPreviewIdx = previewIndex;
       if (previewIndex === fromIdx) {
-        setPreview(currentItem, toIdx);
+        newPreviewIdx = toIdx;
       } else if (fromIdx < previewIndex && toIdx >= previewIndex) {
-        setPreview(currentItem, previewIndex - 1);
+        newPreviewIdx = previewIndex - 1;
       } else if (fromIdx > previewIndex && toIdx <= previewIndex) {
-        setPreview(currentItem, previewIndex + 1);
+        newPreviewIdx = previewIndex + 1;
       }
+      setPreview(updatedItem, newPreviewIdx);
     }
   };
 
@@ -146,7 +164,7 @@ export const SlideDeck: React.FC = () => {
 
         <div className="flex items-center gap-3">
           <span className="text-[11px] text-gray-400 hidden sm:inline">
-            Drag cards to reorder (Live slide is protected from reordering)
+            Click to Preview • Drag cards to reorder (Live slide is locked)
           </span>
           <div className="flex items-center gap-1.5 text-xs text-emerald-400 font-medium">
             <CheckCircle className="w-3.5 h-3.5" />
@@ -192,7 +210,7 @@ export const SlideDeck: React.FC = () => {
                 title={
                   isLive
                     ? 'ON AIR: This slide is currently displayed on the audience screen and cannot be dragged or reordered.'
-                    : 'Drag and drop to rearrange order. Click to Preview, Double-click to Go Live.'
+                    : 'Click to Preview, Double-click to Go Live. Drag and drop to rearrange order.'
                 }
               >
                 {/* Card Header: Drag Grip/Lock, Section Tag (SOLO, CHORUS, VERSE) & controls */}

@@ -1,8 +1,10 @@
 import React from 'react';
 import { usePresentationStore } from '../../store/usePresentationStore';
+import { useContentStore } from '../../store/useContentStore';
 import { Eye, Radio } from 'lucide-react';
 
 export const DualMonitorStage: React.FC = () => {
+  const { playlist } = useContentStore();
   const {
     previewItem,
     previewIndex,
@@ -15,8 +17,16 @@ export const DualMonitorStage: React.FC = () => {
     overlay
   } = usePresentationStore();
 
-  const previewSlide = previewItem && previewItem.slides ? previewItem.slides[previewIndex] : null;
-  const liveSlide = liveItem && liveItem.slides ? liveItem.slides[liveIndex] : null;
+  // Always resolve the freshest item from playlist by id to guarantee 100% sync with SlideDeck
+  const activePreviewItem = (previewItem?.id && playlist.find(p => p.id === previewItem.id)) || previewItem;
+  const previewSlide = activePreviewItem && activePreviewItem.slides && activePreviewItem.slides[previewIndex]
+    ? activePreviewItem.slides[previewIndex]
+    : null;
+
+  const activeLiveItem = (liveItem?.id && playlist.find(p => p.id === liveItem.id)) || liveItem;
+  const liveSlide = activeLiveItem && activeLiveItem.slides && activeLiveItem.slides[liveIndex]
+    ? activeLiveItem.slides[liveIndex]
+    : null;
 
   return (
     <div className="grid grid-cols-2 gap-4 px-4 py-3 select-none">
@@ -29,7 +39,9 @@ export const DualMonitorStage: React.FC = () => {
               PREVIEW
             </span>
             <span className="text-xs text-gray-400 font-medium truncate max-w-[220px]">
-              {previewItem ? `${previewItem.title} (${previewIndex + 1}/${previewItem.slides.length})` : 'Idle'}
+              {activePreviewItem && activePreviewItem.slides
+                ? `${activePreviewItem.title} (${Math.min(previewIndex + 1, activePreviewItem.slides.length)}/${activePreviewItem.slides.length})`
+                : 'Idle'}
             </span>
           </div>
         </div>
@@ -81,7 +93,9 @@ export const DualMonitorStage: React.FC = () => {
               LIVE OUTPUT
             </span>
             <span className="text-xs text-gray-400 font-medium truncate max-w-[220px]">
-              {liveItem ? `${liveItem.title} (${liveIndex + 1}/${liveItem.slides.length})` : 'On Air: Black/Empty'}
+              {activeLiveItem && activeLiveItem.slides
+                ? `${activeLiveItem.title} (${liveIndex + 1}/${activeLiveItem.slides.length})`
+                : 'On Air: Black/Empty'}
             </span>
           </div>
           {isBlackout && (

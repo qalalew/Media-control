@@ -2,7 +2,9 @@ import { create } from 'zustand';
 import { PresentationItem, Slide } from '../types';
 
 interface ContentStore {
-  // Service Plan / Playlist items
+  // Service Plan Metadata & Playlist items
+  planTitle: string;
+  planDate: string;
   playlist: PresentationItem[];
   activeItemId: string | null;
 
@@ -20,8 +22,10 @@ interface ContentStore {
 
   // Actions
   setActiveModule: (m: 'songs' | 'bible' | 'sermon' | 'announcements' | 'media' | 'planner' | 'settings') => void;
+  setPlanMeta: (title: string, date: string) => void;
   setPlaylist: (items: PresentationItem[]) => void;
   addItemToPlaylist: (item: PresentationItem) => void;
+  updateItemInPlaylist: (itemId: string, partial: Partial<PresentationItem>) => void;
   removeItemFromPlaylist: (id: string) => void;
   clearPlaylist: () => void;
   reorderPlaylist: (fromIndex: number, toIndex: number) => void;
@@ -85,6 +89,8 @@ export const initialDunsinSong: PresentationItem = {
 };
 
 export const useContentStore = create<ContentStore>((set, get) => ({
+  planTitle: 'Sunday Morning Worship Service',
+  planDate: new Date().toISOString().slice(0, 10),
   playlist: [initialDunsinSong],
   activeItemId: 'item_dunsin_sample',
   activeModule: 'songs',
@@ -98,12 +104,21 @@ export const useContentStore = create<ContentStore>((set, get) => ({
   isSettingsModalOpen: false,
 
   setActiveModule: (m) => set({ activeModule: m }),
+  setPlanMeta: (planTitle, planDate) => set({ planTitle, planDate }),
   setPlaylist: (items) => set({ playlist: items }),
 
   addItemToPlaylist: (item) => {
     set((state) => ({
       playlist: [...state.playlist, item],
       activeItemId: item.id
+    }));
+  },
+
+  updateItemInPlaylist: (itemId, partial) => {
+    set((state) => ({
+      playlist: state.playlist.map((item) =>
+        item.id === itemId ? { ...item, ...partial } : item
+      )
     }));
   },
 

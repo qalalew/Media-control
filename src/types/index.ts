@@ -16,7 +16,7 @@ export interface Slide {
 
 export interface PresentationItem {
   id: string;
-  type: 'song' | 'bible' | 'sermon' | 'announcement' | 'media' | 'deck';
+  type: 'song' | 'bible' | 'sermon' | 'announcement' | 'media' | 'deck' | 'liturgy';
   title: string;
   subtitle?: string;
   author?: string;
